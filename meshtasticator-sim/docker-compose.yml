@@ -1,0 +1,18 @@
+services:
+  batch:
+    build: .
+    container_name: meshtasticator-batch
+    image: meshtasticator:latest
+    volumes:
+      - ./output:/app/Meshtasticator/out
+    environment:
+      - NR_NODES=${NR_NODES:-3,5,10,15,30}
+      - REPETITIONS=${REPETITIONS:-3}
+      - SIMTIME_MIN=${SIMTIME_MIN:-30}
+      - HOP_LIMIT=${HOP_LIMIT:-3}
+      - MODEM_PRESET=${MODEM_PRESET:-LONG_FAST}
+      - REGION=${REGION:-US}
+      - XSIZE=${XSIZE:-15000}
+      - YSIZE=${YSIZE:-15000}
+      - PATHLOSS_MODEL=${PATHLOSS_MODEL:-5}
+    command: ["batch"]
