@@ -1,0 +1,20 @@
+services:
+  backend:
+    build: ./backend
+    container_name: meshtastic-viz-api
+    ports:
+      - "8000:8000"
+    environment:
+      - MPLBACKEND=Agg
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: meshtastic-viz-ui
+    ports:
+      - "3000:80"
+    environment:
+      - VITE_API_URL=http://localhost:8000
+    depends_on:
+      - backend
+    restart: unless-stopped
