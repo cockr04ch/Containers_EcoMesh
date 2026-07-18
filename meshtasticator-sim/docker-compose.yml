@@ -1,18 +1,74 @@
+x-shared-env: &shared-env
+  XSIZE: ${XSIZE:-15000}
+  YSIZE: ${YSIZE:-15000}
+  HOP_LIMIT: ${HOP_LIMIT:-3}
+  MODEM_PRESET: ${MODEM_PRESET:-LONG_FAST}
+  REGION: ${REGION:-US}
+  PATHLOSS_MODEL: ${PATHLOSS_MODEL:-5}
+  SIMTIME_MIN: ${SIMTIME_MIN:-1}
+
+x-node-base: &node-base
+  image: meshtastic/meshtasticd
+  restart: "no"
+  entrypoint: ["/usr/bin/meshtasticd"]
+  networks:
+    - mesh-net
+
 services:
-  batch:
-    build: .
-    container_name: meshtasticator-batch
-    image: meshtasticator:latest
-    volumes:
-      - ./output:/app/Meshtasticator/out
+  hub:
+    build:
+      context: .
+      dockerfile: Dockerfile.hub
+    container_name: meshtasticator-hub
+    restart: "no"
     environment:
-      - NR_NODES=${NR_NODES:-3,5,10,15,30}
-      - REPETITIONS=${REPETITIONS:-3}
-      - SIMTIME_MIN=${SIMTIME_MIN:-30}
-      - HOP_LIMIT=${HOP_LIMIT:-3}
-      - MODEM_PRESET=${MODEM_PRESET:-LONG_FAST}
-      - REGION=${REGION:-US}
-      - XSIZE=${XSIZE:-15000}
-      - YSIZE=${YSIZE:-15000}
-      - PATHLOSS_MODEL=${PATHLOSS_MODEL:-5}
-    command: ["batch"]
+      <<: *shared-env
+      NR_NODES: "2"
+      SIMTIME_MIN: "3"
+    depends_on:
+      node-0: { condition: service_started }
+      node-1: { condition: service_started }
+    networks:
+      - mesh-net
+    volumes:
+      - mesh-data:/data
+
+  node-0:
+    <<: *node-base
+    container_name: meshtasticator-node-0
+    command: ["-s", "-d", "/data", "-h", "16", "-p", "4401"]
+
+  node-1:
+    <<: *node-base
+    container_name: meshtasticator-node-1
+    command: ["-s", "-d", "/data", "-h", "17", "-p", "4401"]
+
+  api:
+    build:
+      context: ./mesh-frontend
+      dockerfile: Dockerfile.api
+    container_name: meshtasticator-api
+    volumes:
+      - mesh-data:/data
+      - /var/run/docker.sock:/var/run/docker.sock:rw
+    networks:
+      - mesh-net
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./mesh-frontend
+      dockerfile: Dockerfile.frontend
+    container_name: meshtasticator-frontend
+    ports:
+      - "8080:80"
+    networks:
+      - mesh-net
+    restart: unless-stopped
+
+volumes:
+  mesh-data:
+
+networks:
+  mesh-net:
+    driver: bridge

@@ -1,0 +1,3 @@
+include:
+  - meshtasticator-sim/docker-compose.yml
+  - meshtasticator-viz/docker-compose.yml

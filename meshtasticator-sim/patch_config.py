@@ -23,8 +23,6 @@ patch = '''
             self.PTX = self.REGION["power_limit"]
             _p = self.MODEM_PRESETS[self.MODEM_PRESET]
             self.FREQ = self.REGION["freq_start"] + _p["bw"] * self.CHANNEL_NUM
-
-        self._apply_env_overrides()
 '''
 
 src = src.replace(marker, marker + patch)
@@ -43,6 +41,12 @@ except ImportError:
     print('Tkinter is needed. Install python3-tk with your package manager.')
     exit(1)''',
     'matplotlib.use("Agg")'
+)
+
+# make move_figure a no-op when using Agg (no Tk window)
+src = src.replace(
+    '    fig.canvas.manager.window.wm_geometry("+%d+%d" % (x, y))',
+    '    try:\n        fig.canvas.manager.window.wm_geometry("+%d+%d" % (x, y))\n    except AttributeError:\n        pass'
 )
 
 with open('/app/Meshtasticator/lib/gui.py', 'w') as f:
